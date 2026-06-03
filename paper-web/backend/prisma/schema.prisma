@@ -1,0 +1,37 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Document {
+  id          String   @id @default(cuid())
+  title       String
+  description String   @db.Text
+  content     String   @db.LongText
+  category    String
+  tags        Json
+  author      String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  files       File[]
+
+  @@map("documents")
+}
+
+model File {
+  id           String   @id @default(cuid())
+  documentId   String
+  originalName String
+  storedName   String   @unique
+  mimeType     String
+  size         Int
+  path         String
+  createdAt    DateTime @default(now())
+  document     Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@map("files")
+}
