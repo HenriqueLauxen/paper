@@ -154,9 +154,13 @@
 }
 
 .react-flow__controls button {
-  border-color: #252525;
-  background: #141414;
-  color: #ffffff;
+  border-color: #d7d7d7;
+  background: #ffffff;
+  color: #111111;
+}
+
+.react-flow__controls button:hover {
+  background: #e5e5e5;
 }
 
 .react-flow__minimap {

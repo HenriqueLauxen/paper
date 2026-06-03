@@ -1,6 +1,5 @@
-import { ChevronLeft, Menu } from "lucide-react";
-
-import { Button } from "@/components/ui/button";
+import Image from "next/image";
+import { ChevronsLeft } from "lucide-react";
 
 export function SidebarToggle({
   isExpanded,
@@ -10,14 +9,17 @@ export function SidebarToggle({
   onClick: () => void;
 }) {
   return (
-    <Button
+    <button
       aria-label={isExpanded ? "Recolher sidebar" : "Abrir sidebar"}
-      className="border-[#252525] bg-[#141414] text-[#8A8A8A] hover:bg-[#1C1C1C] hover:text-white"
-      size={isExpanded ? "icon-sm" : "icon"}
-      variant={isExpanded ? "ghost" : "outline"}
+      className="grid size-7 place-items-center rounded-md text-[#777] transition-colors hover:bg-[#242424] hover:text-white"
       onClick={onClick}
+      type="button"
     >
-      {isExpanded ? <ChevronLeft className="size-4" /> : <Menu className="size-4" />}
-    </Button>
+      {isExpanded ? (
+        <ChevronsLeft className="size-4" />
+      ) : (
+        <Image alt="Paper" className="size-4" height={16} src="/logo.svg" width={16} />
+      )}
+    </button>
   );
 }

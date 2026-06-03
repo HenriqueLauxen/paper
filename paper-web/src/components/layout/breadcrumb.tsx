@@ -7,15 +7,15 @@ export type BreadcrumbItem = {
 
 export function Breadcrumb({ items }: { items: BreadcrumbItem[] }) {
   return (
-    <nav className="flex items-center gap-1 text-xs text-[#8A8A8A]">
+    <nav className="flex min-w-0 items-center gap-1 overflow-hidden text-[13px] text-[#8A8A8A]">
       {items.map((item, index) => (
-        <span className="flex items-center gap-1" key={`${item.label}-${index}`}>
+        <span className="flex min-w-0 items-center gap-1" key={`${item.label}-${index}`}>
           {item.onClick ? (
-            <button className="transition-colors hover:text-white" onClick={item.onClick} type="button">
+            <button className="truncate transition-colors hover:text-white" onClick={item.onClick} type="button">
               {item.label}
             </button>
           ) : (
-            <span className={index === items.length - 1 ? "text-white" : ""}>{item.label}</span>
+            <span className={index === items.length - 1 ? "truncate text-white" : "truncate"}>{item.label}</span>
           )}
           {index < items.length - 1 ? <ChevronRight className="size-3" /> : null}
         </span>

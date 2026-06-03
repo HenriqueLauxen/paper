@@ -26,24 +26,41 @@ export function AppLayout({
 
   return (
     <div className="min-h-screen bg-[#0D0D0D] text-white">
-      {!isSidebarExpanded ? (
-        <div className="fixed left-3 top-3 z-40">
-          <SidebarToggle isExpanded={false} onClick={onToggleSidebar} />
-        </div>
-      ) : null}
-
-      {isSidebarExpanded ? (
-        <Sidebar activeView={view} groups={sidebarGroups} onNavigate={onNavigate} onToggle={onToggleSidebar} />
-      ) : null}
+      <div
+        className={cn(
+          "fixed left-2 top-1.5 z-40 transition-[opacity,transform] duration-200 ease-out",
+          isSidebarExpanded
+            ? "pointer-events-none -translate-x-1 opacity-0 duration-100"
+            : "translate-x-0 opacity-100 delay-200"
+        )}
+      >
+        <SidebarToggle isExpanded={false} onClick={onToggleSidebar} />
+      </div>
 
       <div
         className={cn(
-          "min-h-screen transition-[padding] duration-200",
-          isSidebarExpanded ? "pl-60" : "pl-14"
+          "fixed inset-y-0 left-0 z-30 w-56 overflow-hidden transition-[width] duration-300 ease-out",
+          isSidebarExpanded ? "w-56" : "w-0"
         )}
       >
-        <Header breadcrumb={breadcrumb} />
-        <main className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-6 py-10">{children}</main>
+        <div
+          className={cn(
+            "h-full w-56 transition-transform duration-300 ease-out",
+            isSidebarExpanded ? "translate-x-0" : "-translate-x-full"
+          )}
+        >
+          <Sidebar activeView={view} groups={sidebarGroups} onNavigate={onNavigate} onToggle={onToggleSidebar} />
+        </div>
+      </div>
+
+      <div
+        className={cn(
+          "min-h-screen transition-[padding] duration-300 ease-out",
+          isSidebarExpanded ? "pl-56" : "pl-12"
+        )}
+      >
+        <Header breadcrumb={breadcrumb} groups={sidebarGroups} onNavigate={onNavigate} />
+        <main className="mx-auto flex w-full max-w-[900px] flex-col gap-8 px-6 py-8">{children}</main>
       </div>
     </div>
   );
