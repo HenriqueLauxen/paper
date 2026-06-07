@@ -40,13 +40,13 @@ export async function seedDocuments() {
         description: "API responsavel por enviar ordens ao Vertux.",
         category: "API",
         author: "Henrique",
-        tags: ["ordem", "vertux", "producao"],
+        tags: ["ordem", "vertux", "producão"],
         content:
-          "Endpoint principal: POST /api/v1/ordem\n\nFluxo: Recebimento > Almoxarifado > Producao\n\nImpacto operacional: sem este envio, ordens ficam retidas e a producao perde rastreabilidade.",
+          "Endpoint principal: POST /api/v1/ordem\n\nFluxo: Recebimento > Almoxarifado > Producão\n\nImpacto operacional: sem este envio, ordens ficam retidas e a producão perde rastreabilidade.",
       },
       {
         title: "API Cadastro de Item",
-        description: "Contrato de envio e atualizacao de itens do ERP.",
+        description: "Contrato de envio e atualizacão de itens do ERP.",
         category: "API",
         author: "Marina",
         tags: ["item", "erp", "cadastro"],
@@ -60,16 +60,7 @@ export async function seedDocuments() {
         author: "Marina",
         tags: ["estoque", "retirada", "bpm"],
         content:
-          "Solicitante abre requisicao, almoxarifado separa material, responsavel confirma retirada e sistema baixa estoque.",
-      },
-      {
-        title: "Runbook: falha no envio de pedidos",
-        description: "Diagnostico e acao corretiva para fila parada.",
-        category: "Runbook",
-        author: "Rafael",
-        tags: ["incidente", "fila", "pedidos"],
-        content:
-          "Sintoma: fila sem consumo por mais de 10 minutos.\n\nDiagnostico: consultar logs do worker e status da integracao.\n\nAcao corretiva: reprocessar fila apos validar duplicidade no destino.",
+          "Solicitante abre requisicão, almoxarifado separa material, responsavel confirma retirada e sistema baixa estoque.",
       },
   ]);
 }

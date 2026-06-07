@@ -19,14 +19,12 @@ export function SystemOfflineIndicator() {
   return (
     <div className="flex justify-start">
       <span
-        aria-label="Sistema esta fora do Ar"
         className="group relative inline-flex size-7 items-center justify-center rounded-md text-red-300 transition-colors hover:text-red-200"
         role="status"
-        title="Sistema esta fora do Ar"
       >
         <WifiOff className="size-4" />
         <span className="pointer-events-none absolute left-0 top-8 z-10 hidden whitespace-nowrap rounded-md border border-red-400/40 bg-[#141414] px-2 py-1 text-[12px] text-red-100 shadow-lg group-hover:block">
-          Sistema esta fora do Ar
+          Sistema Offline
         </span>
       </span>
     </div>

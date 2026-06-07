@@ -2,6 +2,7 @@ import type { ChangeEvent } from "react";
 import { Save, Trash2, Upload } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Dropdown } from "@/components/ui/dropdown";
 import { categories } from "@/constants/categories";
 import { SectionHeading } from "@/features/documents/components/view-primitives";
 import type { DocumentCategory, DocumentPayload, PaperDocument } from "@/features/documents/types/document.types";
@@ -40,7 +41,8 @@ export function DocumentView({
   onUpdateDraft: (draft: DocumentPayload) => void;
   onUpload: (event: ChangeEvent<HTMLInputElement>) => void;
 }) {
-  if (isLoading || !document) return <p className="mt-4 text-[13px] text-[#8A8A8A]">Carregando documento...</p>;
+  if (isLoading) return <p className="mt-4 text-[13px] text-[#8A8A8A]">Carregando documento...</p>;
+  if (!document) return <p className="mt-4 text-[13px] text-red-300">Documento indisponivel.</p>;
 
   const current = mode === "edit" ? draft : toPayload(document);
 
@@ -127,21 +129,18 @@ export function DocumentView({
         <section className="border-t border-[#252525] pt-6">
           <div className="grid gap-3 md:grid-cols-[150px_1fr]">
             <label className="text-[13px] text-[#8A8A8A]">Categoria</label>
-            <select
-              className="max-w-xs rounded-md border border-[#252525] bg-[#101010] px-2 py-1.5 text-[13px] text-white outline-none"
-              onChange={(event) => onUpdateDraft({ ...draft, category: event.target.value as DocumentCategory })}
+            <Dropdown
+              className="max-w-xs"
+              onValueChange={(category) => onUpdateDraft({ ...draft, category: category as DocumentCategory })}
+              options={categories.map((category) => ({ label: category, value: category }))}
               value={draft.category}
-            >
-              {categories.map((category) => (
-                <option key={category}>{category}</option>
-              ))}
-            </select>
+            />
           </div>
         </section>
       ) : null}
 
       <section className="border-t border-[#252525] pt-6">
-        <SectionHeading eyebrow="Conteudo" title="Detalhes operacionais" />
+        <SectionHeading eyebrow="Conteúdo" title="Detalhes operacionais" />
         {mode === "edit" ? (
           <textarea
             className="mt-4 min-h-64 w-full resize-y rounded-md border border-[#252525] bg-transparent p-3 text-[13px] leading-6 text-[#D7D7D7] outline-none focus:border-[#6EA8FF] focus:bg-[#111]"

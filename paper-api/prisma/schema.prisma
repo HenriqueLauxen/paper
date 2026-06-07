@@ -35,3 +35,45 @@ model File {
 
   @@map("files")
 }
+
+model User {
+  id                 String            @id @default(cuid())
+  name               String
+  username           String            @unique
+  passwordHash       String?
+  status             String            @default("PENDING")
+  role               String?
+  screenPermissions  Json?
+  mustChangePassword Boolean           @default(true)
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+  sessions           AuthSession[]
+  passwordRequests   PasswordRequest[]
+
+  @@map("users")
+}
+
+model AuthSession {
+  id          String    @id @default(cuid())
+  userId      String
+  refreshHash String    @unique
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("auth_sessions")
+}
+
+model PasswordRequest {
+  id         String    @id @default(cuid())
+  userId     String
+  status     String    @default("PENDING")
+  createdAt  DateTime  @default(now())
+  resolvedAt DateTime?
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@map("password_requests")
+}

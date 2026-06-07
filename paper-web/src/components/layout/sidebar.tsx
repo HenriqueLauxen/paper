@@ -1,22 +1,25 @@
 "use client";
 
 import Image from "next/image";
-import { Check, LogOut, Settings, X } from "lucide-react";
+import { Check, LogOut, Settings, WifiOff, X } from "lucide-react";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 
 import { SidebarToggle } from "@/components/layout/sidebar-toggle";
+import { logout } from "@/features/auth/auth.api";
 import { avatarUrl, type SidebarGroup, type View } from "@/constants/navigation";
 import { cn } from "@/lib/utils/cn";
 
 export function Sidebar({
   activeView,
   groups,
+  isSystemOffline,
   onNavigate,
   onToggle,
 }: {
   activeView: View;
   groups: SidebarGroup[];
+  isSystemOffline: boolean;
   onNavigate: (view: View) => void;
   onToggle: () => void;
 }) {
@@ -67,14 +70,27 @@ export function Sidebar({
             ))}
           </nav>
 
-          <div className="border-t border-[#252525] p-2.5">
+          <div className="relative border-t border-[#252525] p-2.5">
+            {isSystemOffline ? (
+              <span
+                className="absolute inset-x-2 bottom-full inline-flex h-6 items-center justify-center gap-1.5 rounded-t-md border border-b-0 border-red-400/40 bg-red-500/15 px-2 text-[11px] font-medium text-red-300"
+                role="status"
+              >
+                <WifiOff className="size-3" />
+                Offline
+              </span>
+            ) : null}
             {isConfirmingLogout ? (
               <div>
                 <p className="mb-2 text-[13px] font-medium text-white">Deseja sair?</p>
                 <div className="grid grid-cols-2 gap-1.5">
                   <button
                     className="inline-flex h-7 items-center justify-center gap-1.5 rounded-md border border-red-400/50 bg-red-500/10 text-[12px] font-medium text-red-300 transition-colors hover:bg-red-500/20 hover:text-red-200"
-                    onClick={() => setIsConfirmingLogout(false)}
+                    onClick={() => {
+                      void logout().finally(() => {
+                        window.location.href = "/login";
+                      });
+                    }}
                     type="button"
                   >
                     <X className="size-3.5" />

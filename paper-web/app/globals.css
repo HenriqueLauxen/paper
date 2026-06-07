@@ -121,12 +121,15 @@
 @layer base {
   * {
     @apply border-border outline-ring/50;
+    scrollbar-color: #3a3a3a transparent;
+    scrollbar-width: thin;
   }
   body {
     @apply bg-background text-foreground;
   }
   html {
     @apply font-sans;
+    scrollbar-gutter: stable both-edges;
   }
   button:not(:disabled),
   a[href],
@@ -134,6 +137,43 @@
   label:has(input[type="file"]) {
     cursor: pointer;
   }
+  input[type="number"] {
+    appearance: textfield;
+    -moz-appearance: textfield;
+  }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    margin: 0;
+    -webkit-appearance: none;
+  }
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background: #3a3a3a;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #555555;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+}
+
+.date-picker-wheel {
+  scrollbar-width: none;
+}
+
+.date-picker-wheel::-webkit-scrollbar {
+  display: none;
 }
 
 .react-flow__node {
@@ -166,4 +206,61 @@
 .react-flow__minimap {
   border: 1px solid #252525;
   background: #141414;
+}
+
+.flow-canvas .react-flow__node {
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+
+.flow-canvas .react-flow__handle {
+  width: 14px;
+  height: 14px;
+  border: 2px solid #050505;
+  background: #d7d7d7;
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+.flow-canvas .react-flow__node:hover .react-flow__handle,
+.flow-canvas .react-flow__node.selected .react-flow__handle {
+  opacity: 1;
+}
+
+.flow-canvas .react-flow__node .react-flow__handle.viewer-handle {
+  opacity: 0;
+}
+
+.flow-canvas .react-flow__selection {
+  border: 1px solid rgba(167, 139, 250, 0.8);
+  background: rgba(139, 92, 246, 0.14);
+}
+
+.flow-canvas .node-actions {
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 150ms ease 1.2s,
+    visibility 0s linear 1.35s;
+}
+
+.flow-canvas .node-actions::after {
+  position: absolute;
+  inset: 100% 0 -10px;
+  content: "";
+}
+
+.flow-canvas .react-flow__node:hover .node-actions,
+.flow-canvas .node-actions:hover {
+  visibility: visible;
+  opacity: 1;
+  transition-delay: 0s;
+}
+
+.flow-canvas .react-flow__resize-control.handle {
+  width: 14px;
+  height: 14px;
+  border: 2px solid #050505;
+  border-radius: 999px;
 }

@@ -23,11 +23,7 @@ export function FileViewer({
     <>
       <section className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-xs uppercase tracking-wide text-[#666]">Visualizador</p>
-          <h1 className="mt-3 text-3xl font-semibold tracking-normal">{file.originalName}</h1>
-          <p className="mt-3 text-sm text-[#8A8A8A]">
-            {file.mimeType} - {formatFileSize(file.size)}
-          </p>
+          <h1 className="text-3xl font-semibold tracking-normal">{file.originalName}</h1>
         </div>
         <div className="flex gap-2">
           <Button className="border-[#252525] text-[#8A8A8A] hover:bg-[#1C1C1C] hover:text-white" onClick={onBack} variant="outline">

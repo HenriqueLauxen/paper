@@ -3,8 +3,8 @@ import type { DocumentCategory, DocumentPayload, PaperDocument } from "@/feature
 export const emptyPayload = (category: DocumentCategory): DocumentPayload => ({
   author: "Henrique",
   category,
-  content: "Descreva aqui o conhecimento operacional, passos, impactos e pontos de atencao.",
-  description: "Nova documentacao operacional.",
+  content: "Descreva aqui o conhecimento operacional, passos, impactos e pontos de atencão.",
+  description: "Nova Documentação operacional.",
   tags: [],
   title: `Novo documento de ${category}`,
 });

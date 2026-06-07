@@ -1,12 +1,11 @@
 import type { PaperFile } from "@/features/files/types/file.types";
 
 export type DocumentCategory =
-  | "Sistema"
+  | "Sistemas"
   | "API"
-  | "Integracao"
+  | "Integracão"
   | "Processo"
   | "Setor"
-  | "Runbook"
   | "Regra de Negocio"
   | "Acesso"
   | "Geral";

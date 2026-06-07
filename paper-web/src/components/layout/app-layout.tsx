@@ -11,6 +11,7 @@ export function AppLayout({
   breadcrumb,
   children,
   onNavigate,
+  isSystemOffline,
   onToggleSidebar,
   sidebarState,
   view,
@@ -18,6 +19,7 @@ export function AppLayout({
   breadcrumb: BreadcrumbItem[];
   children: ReactNode;
   onNavigate: (view: View) => void;
+  isSystemOffline: boolean;
   onToggleSidebar: () => void;
   sidebarState: SidebarState;
   view: View;
@@ -49,14 +51,20 @@ export function AppLayout({
             isSidebarExpanded ? "translate-x-0" : "-translate-x-full"
           )}
         >
-          <Sidebar activeView={view} groups={sidebarGroups} onNavigate={onNavigate} onToggle={onToggleSidebar} />
+          <Sidebar
+            activeView={view}
+            groups={sidebarGroups}
+            isSystemOffline={isSystemOffline}
+            onNavigate={onNavigate}
+            onToggle={onToggleSidebar}
+          />
         </div>
       </div>
 
       <div
         className={cn(
           "min-h-screen transition-[padding] duration-300 ease-out",
-          isSidebarExpanded ? "pl-56" : "pl-12"
+          isSidebarExpanded ? "pl-56 md:pr-56" : "px-12"
         )}
       >
         <Header breadcrumb={breadcrumb} groups={sidebarGroups} onNavigate={onNavigate} />
