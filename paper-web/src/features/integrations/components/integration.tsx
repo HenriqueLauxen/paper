@@ -5,6 +5,14 @@ import { ArrowLeft, ChevronDown, ChevronRight, File, FileText, Folder, FolderPlu
 
 import { Button } from "@/components/ui/button";
 import { Dropdown } from "@/components/ui/dropdown";
+import {
+  createIntegration,
+  createIntegrationFolder,
+  createIntegrationText,
+  createIntegrationWorkflow,
+  listIntegrations,
+  uploadIntegrationFile,
+} from "@/features/integrations/api/integrations.api";
 import type { IntegrationFolder, IntegrationItem, PaperIntegration } from "@/features/integrations/types";
 import { addStoredOperationalFlow } from "@/features/operations/data/flows";
 import { cn } from "@/lib/utils/cn";
@@ -12,7 +20,6 @@ import { formatFileSize } from "@/lib/utils/format-file-size";
 
 type Modal = "integration" | "folder" | "text" | "upload" | "workflow" | null;
 
-const storageKey = "paper-integrations";
 const quickIcons = ["Link2", "Webhook", "Workflow", "Shapes"];
 const iconLibrary = icons as Record<string, LucideIcon>;
 const inputClass = "mt-2 h-9 w-full rounded-md border border-[#2D2D2D] bg-[#101010] px-3 text-[13px] text-white outline-none focus:border-[#555]";
@@ -24,35 +31,77 @@ export function IntegrationsView() {
   const [openFolders, setOpenFolders] = useState<string[]>([]);
   const [modal, setModal] = useState<Modal>(null);
   const [ready, setReady] = useState(false);
+  const [error, setError] = useState("");
   const active = integrations.find((integration) => integration.id === activeId);
 
   useEffect(() => {
-    const timeout = window.setTimeout(() => {
-      const stored = window.localStorage.getItem(storageKey);
-      if (stored) setIntegrations(JSON.parse(stored) as PaperIntegration[]);
-      setReady(true);
-    });
-    return () => window.clearTimeout(timeout);
+    void listIntegrations()
+      .then((items) => setIntegrations(items))
+      .catch((reason) => setError(reason instanceof Error ? reason.message : "Não foi possível carregar integrações."))
+      .finally(() => setReady(true));
   }, []);
-
-  useEffect(() => {
-    if (ready) window.localStorage.setItem(storageKey, JSON.stringify(integrations));
-  }, [integrations, ready]);
 
   function updateActive(updater: (integration: PaperIntegration) => PaperIntegration) {
     setIntegrations((current) => current.map((integration) => integration.id === activeId ? updater(integration) : integration));
   }
 
-  function addItem(folderId: string, item: IntegrationItem) {
-    updateActive((integration) => ({
-      ...integration,
-      folders: integration.folders.map((folder) => folder.id === folderId ? { ...folder, items: [...folder.items, item] } : folder),
-    }));
-    if (item.type === "workflow" && active) {
-      addStoredOperationalFlow({ description: item.description || `Workflow da integração ${active.name}.`, id: item.id, tags: ["Integração", active.name], title: item.name });
+  async function createNewIntegration(name: string, icon: string) {
+    try {
+      const integration = await createIntegration({ icon, name });
+      setIntegrations((current) => [integration, ...current]);
+      setModal(null);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Não foi possível criar a integração.");
     }
-    setOpenFolders((current) => current.includes(folderId) ? current : [...current, folderId]);
-    setModal(null);
+  }
+
+  async function createNewFolder(name: string) {
+    if (!active) return;
+    try {
+      const folder = await createIntegrationFolder(active.id, { name });
+      updateActive((integration) => ({ ...integration, folders: [...integration.folders, folder] }));
+      setModal(null);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Não foi possível criar a pasta.");
+    }
+  }
+
+  async function addItem(folderId: string, item: IntegrationItem) {
+    if (!active) return;
+    try {
+      const created = item.type === "text"
+        ? await createIntegrationText(active.id, { content: item.content, folderId, name: item.name })
+        : item.type === "workflow"
+          ? await createIntegrationWorkflow(active.id, { description: item.description, folderId, name: item.name })
+          : item;
+
+      updateActive((integration) => ({
+        ...integration,
+        folders: integration.folders.map((folder) => folder.id === folderId ? { ...folder, items: [created, ...folder.items] } : folder),
+      }));
+      if (created.type === "workflow") {
+        addStoredOperationalFlow({ description: created.description || `Workflow da integração ${active.name}.`, id: created.id, tags: ["Integração", active.name], title: created.name });
+      }
+      setOpenFolders((current) => current.includes(folderId) ? current : [...current, folderId]);
+      setModal(null);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Não foi possível criar o item.");
+    }
+  }
+
+  async function uploadFiles(folderId: string, files: File[]) {
+    if (!active) return;
+    try {
+      const uploaded = await Promise.all(files.map((file) => uploadIntegrationFile(active.id, folderId, file)));
+      updateActive((integration) => ({
+        ...integration,
+        folders: integration.folders.map((folder) => folder.id === folderId ? { ...folder, items: [...uploaded, ...folder.items] } : folder),
+      }));
+      setOpenFolders((current) => current.includes(folderId) ? current : [...current, folderId]);
+      setModal(null);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Não foi possível enviar o arquivo.");
+    }
   }
 
   if (active) {
@@ -71,13 +120,14 @@ export function IntegrationsView() {
           </div>
         </section>
         <section className="border-t border-[#252525] pt-5">
+          {error ? <p className="mb-3 rounded-md border border-red-400/30 bg-red-950/20 px-3 py-2 text-[12px] text-red-200">{error}</p> : null}
           {active.folders.length === 0 ? <EmptyState text="Crie uma pasta para organizar documentação e workflows." /> : null}
           <div className="space-y-2">{active.folders.map((folder) => <FolderRow folder={folder} key={folder.id} onToggle={() => setOpenFolders((current) => current.includes(folder.id) ? current.filter((id) => id !== folder.id) : [...current, folder.id])} open={openFolders.includes(folder.id)} />)}</div>
         </section>
-        {modal === "folder" ? <NameModal label="Nome da pasta" onClose={() => setModal(null)} onCreate={(name) => { updateActive((integration) => ({ ...integration, folders: [...integration.folders, { id: crypto.randomUUID(), items: [], name }] })); setModal(null); }} title="Nova pasta" /> : null}
+        {modal === "folder" ? <NameModal label="Nome da pasta" onClose={() => setModal(null)} onCreate={(name) => { void createNewFolder(name); }} title="Nova pasta" /> : null}
         {modal === "text" ? <TextModal folders={active.folders} onClose={() => setModal(null)} onCreate={addItem} /> : null}
         {modal === "workflow" ? <WorkflowModal folders={active.folders} onClose={() => setModal(null)} onCreate={addItem} /> : null}
-        {modal === "upload" ? <UploadModal folders={active.folders} onClose={() => setModal(null)} onUpload={(folderId, items) => items.forEach((item) => addItem(folderId, item))} /> : null}
+        {modal === "upload" ? <UploadModal folders={active.folders} onClose={() => setModal(null)} onUpload={(folderId, files) => { void uploadFiles(folderId, files); }} /> : null}
       </>
     );
   }
@@ -89,6 +139,7 @@ export function IntegrationsView() {
         <Button onClick={() => setModal("integration")} size="sm" variant="create"><Plus className="size-3.5" /> Adicionar Integração</Button>
       </section>
       <section className="border-t border-[#252525] pt-5">
+        {error ? <p className="mb-3 rounded-md border border-red-400/30 bg-red-950/20 px-3 py-2 text-[12px] text-red-200">{error}</p> : null}
         {ready && integrations.length === 0 ? <EmptyState text="Nenhuma integração adicionada ainda." /> : null}
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {integrations.map((integration) => (
@@ -99,7 +150,7 @@ export function IntegrationsView() {
           ))}
         </div>
       </section>
-      {modal === "integration" ? <IntegrationModal onClose={() => setModal(null)} onCreate={(name, icon) => { const integration = { folders: [], icon, id: crypto.randomUUID(), name }; setIntegrations((current) => [...current, integration]); setModal(null); }} /> : null}
+      {modal === "integration" ? <IntegrationModal onClose={() => setModal(null)} onCreate={(name, icon) => { void createNewIntegration(name, icon); }} /> : null}
     </>
   );
 }
@@ -151,23 +202,11 @@ function WorkflowModal({ folders, onClose, onCreate }: { folders: IntegrationFol
   return <ModalFrame onClose={onClose} title="Novo workflow"><form onSubmit={(event) => { event.preventDefault(); if (name.trim()) onCreate(folderId, { description: description.trim(), id: crypto.randomUUID(), name: name.trim(), type: "workflow" }); }}><FolderSelect folders={folders} onChange={setFolderId} value={folderId} /><Field label="Nome do workflow"><input className={inputClass} onChange={(event) => setName(event.target.value)} value={name} /></Field><Field label="Descrição"><textarea className={textareaClass} onChange={(event) => setDescription(event.target.value)} value={description} /></Field><Actions disabled={!name.trim()} onClose={onClose} /></form></ModalFrame>;
 }
 
-function UploadModal({ folders, onClose, onUpload }: { folders: IntegrationFolder[]; onClose: () => void; onUpload: (folderId: string, items: IntegrationItem[]) => void }) {
+function UploadModal({ folders, onClose, onUpload }: { folders: IntegrationFolder[]; onClose: () => void; onUpload: (folderId: string, files: File[]) => void }) {
   const [folderId, setFolderId] = useState(folders[0]?.id ?? "");
   const [files, setFiles] = useState<File[]>([]);
 
-  async function submit() {
-    const items: IntegrationItem[] = await Promise.all(files.map(async (file) => ({
-      id: crypto.randomUUID(),
-      mimeType: file.type || "application/octet-stream",
-      name: file.name,
-      previewUrl: file.type.startsWith("image/") ? await fileToDataUrl(file) : undefined,
-      size: file.size,
-      type: "upload" as const,
-    })));
-    onUpload(folderId, items);
-  }
-
-  return <ModalFrame onClose={onClose} title="Upload de arquivos"><form onSubmit={(event) => { event.preventDefault(); void submit(); }}><FolderSelect folders={folders} onChange={setFolderId} value={folderId} /><Field label="Arquivos"><label className="mt-2 flex min-h-24 items-center justify-center rounded-md border border-dashed border-[#3A3A3A] bg-[#101010] px-4 text-center text-[12px] text-[#8A8A8A] hover:border-[#666] hover:text-white"><span>{files.length > 0 ? `${files.length} arquivo(s) selecionado(s)` : "Clique para selecionar arquivos"}</span><input className="hidden" multiple onChange={(event) => setFiles(Array.from(event.target.files ?? []))} type="file" /></label></Field><Actions disabled={files.length === 0} onClose={onClose} /></form></ModalFrame>;
+  return <ModalFrame onClose={onClose} title="Upload de arquivos"><form onSubmit={(event) => { event.preventDefault(); onUpload(folderId, files); }}><FolderSelect folders={folders} onChange={setFolderId} value={folderId} /><Field label="Arquivos"><label className="mt-2 flex min-h-24 items-center justify-center rounded-md border border-dashed border-[#3A3A3A] bg-[#101010] px-4 text-center text-[12px] text-[#8A8A8A] hover:border-[#666] hover:text-white"><span>{files.length > 0 ? `${files.length} arquivo(s) selecionado(s)` : "Clique para selecionar arquivos"}</span><input className="hidden" multiple onChange={(event) => setFiles(Array.from(event.target.files ?? []))} type="file" /></label></Field><Actions disabled={files.length === 0} onClose={onClose} /></form></ModalFrame>;
 }
 
 function FolderSelect({ folders, onChange, value }: { folders: IntegrationFolder[]; onChange: (value: string) => void; value: string }) {
@@ -188,13 +227,4 @@ function ModalFrame({ children, onClose, title }: { children: React.ReactNode; o
 
 function Actions({ disabled, onClose }: { disabled: boolean; onClose: () => void }) {
   return <div className="mt-5 flex justify-end gap-2"><Button onClick={onClose} size="sm" type="button" variant="ghost">Cancelar</Button><Button disabled={disabled} size="sm" type="submit" variant="create">Criar</Button></div>;
-}
-
-function fileToDataUrl(file: File) {
-  return new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(file);
-  });
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { ChangeEvent, DragEvent, FormEvent, useEffect, useRef, useState } from "react";
+import { ChangeEvent, DragEvent, FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   Boxes,
@@ -18,11 +18,18 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import {
+  createSystem,
+  createSystemFile,
+  createSystemFolder,
+  listSystems,
+  systemFilePreviewUrl,
+  uploadSystemFiles,
+} from "@/features/systems/api/systems.api";
 import type { PaperSystem, SystemFile } from "@/features/systems/types";
 import { cn } from "@/lib/utils/cn";
 import { formatFileSize } from "@/lib/utils/format-file-size";
 
-const storageKey = "paper-systems";
 type CreatableFileType = "text" | "docx" | "pdf";
 
 const creatableFileTypes: Array<{ extension: string; label: string; mimeType: string; value: CreatableFileType }> = [
@@ -48,76 +55,72 @@ export function SystemsView({
   const [activeFolderId, setActiveFolderId] = useState<string | null>(null);
   const [modal, setModal] = useState<"system" | "folder" | "file" | null>(null);
   const [isReady, setIsReady] = useState(false);
+  const [error, setError] = useState("");
   const activeSystem = systems.find((system) => system.slug === activeSlug);
 
-  useEffect(() => {
-    const timeout = window.setTimeout(() => {
-      const stored = window.localStorage.getItem(storageKey);
-      if (stored) setSystems(JSON.parse(stored) as PaperSystem[]);
+  const refreshSystems = useCallback(async () => {
+    try {
+      setError("");
+      setSystems(await listSystems());
+    } catch {
+      setError("Nao foi possivel carregar sistemas.");
+    } finally {
       setIsReady(true);
-    });
-
-    return () => window.clearTimeout(timeout);
+    }
   }, []);
 
   useEffect(() => {
-    if (!isReady) return;
-    window.localStorage.setItem(storageKey, JSON.stringify(systems));
-  }, [isReady, systems]);
+    const timeout = window.setTimeout(() => {
+      void refreshSystems();
+    });
 
-  function createSystem(name: string, icon: string, logoUrl: string) {
-    const slugBase = toSlug(name);
-    let slug = slugBase;
-    let suffix = 2;
-    while (systems.some((system) => system.slug === slug)) slug = `${slugBase}-${suffix++}`;
+    return () => window.clearTimeout(timeout);
+  }, [refreshSystems]);
 
-    const nextSystems = [
-      ...systems,
-      { files: [], folders: [], icon, logoUrl, name, slug },
-    ];
-    setSystems(nextSystems);
-    window.localStorage.setItem(storageKey, JSON.stringify(nextSystems));
-    setModal(null);
+  async function handleCreateSystem(name: string, icon: string, logoUrl: string) {
+    try {
+      setError("");
+      await createSystem({ icon, logoUrl, name });
+      await refreshSystems();
+      setModal(null);
+    } catch {
+      setError("Nao foi possivel criar o sistema.");
+    }
   }
 
-  function createFolder(name: string) {
+  async function handleCreateFolder(name: string) {
     if (!activeSystem) return;
-    updateActiveSystem({
-      ...activeSystem,
-      folders: [...activeSystem.folders, { id: crypto.randomUUID(), name }],
-    });
-    setModal(null);
+    try {
+      setError("");
+      const updated = await createSystemFolder(activeSystem.slug, { name });
+      updateActiveSystem(updated);
+      setModal(null);
+    } catch {
+      setError("Nao foi possivel criar a pasta.");
+    }
   }
 
   async function addFiles(files: FileList | File[]) {
     if (!activeSystem) return;
-    const uploaded: SystemFile[] = await Promise.all(
-      Array.from(files).map(async (file) => ({
-        folderId: activeFolderId,
-        id: crypto.randomUUID(),
-        mimeType: file.type || mimeTypeFromName(file.name),
-        name: file.name,
-        previewUrl: isPreviewableImage(file.type, file.name) ? await fileToDataUrl(file) : undefined,
-        size: file.size,
-      }))
-    );
-    updateActiveSystem({ ...activeSystem, files: [...uploaded, ...activeSystem.files] });
+    try {
+      setError("");
+      const updated = await uploadSystemFiles(activeSystem.slug, activeFolderId, Array.from(files));
+      updateActiveSystem(updated);
+    } catch {
+      setError("Nao foi possivel enviar os arquivos.");
+    }
   }
 
-  function createFile(name: string, type: CreatableFileType, content: string) {
+  async function handleCreateFile(name: string, type: CreatableFileType, content: string) {
     if (!activeSystem || !activeFolderId) return;
-    const fileType = creatableFileTypes.find((item) => item.value === type) ?? creatableFileTypes[0];
-    const fileName = name.toLowerCase().endsWith(fileType.extension) ? name : `${name}${fileType.extension}`;
-    const file: SystemFile = {
-      content,
-      folderId: activeFolderId,
-      id: crypto.randomUUID(),
-      mimeType: fileType.mimeType,
-      name: fileName,
-      size: new Blob([content]).size,
-    };
-    updateActiveSystem({ ...activeSystem, files: [file, ...activeSystem.files] });
-    setModal(null);
+    try {
+      setError("");
+      const updated = await createSystemFile(activeSystem.slug, { content, folderId: activeFolderId, name, type });
+      updateActiveSystem(updated);
+      setModal(null);
+    } catch {
+      setError("Nao foi possivel criar o arquivo.");
+    }
   }
 
   function updateActiveSystem(system: PaperSystem) {
@@ -140,8 +143,9 @@ export function SystemsView({
         ) : (
           <p className="text-[13px] text-[#8A8A8A]">{isReady ? "Sistema nao encontrado." : "Carregando sistema..."}</p>
         )}
-        {modal === "folder" ? <FolderModal onClose={() => setModal(null)} onCreate={createFolder} /> : null}
-        {modal === "file" ? <FileModal onClose={() => setModal(null)} onCreate={createFile} /> : null}
+        {error ? <p className="mt-4 text-[12px] text-red-300">{error}</p> : null}
+        {modal === "folder" ? <FolderModal onClose={() => setModal(null)} onCreate={handleCreateFolder} /> : null}
+        {modal === "file" ? <FileModal onClose={() => setModal(null)} onCreate={handleCreateFile} /> : null}
       </>
     );
   }
@@ -160,6 +164,7 @@ export function SystemsView({
       </section>
 
       <section className="border-t border-[#252525] pt-5">
+        {error ? <p className="mb-4 text-[12px] text-red-300">{error}</p> : null}
         {systems.length === 0 && isReady ? (
           <p className="text-[13px] text-[#8A8A8A]">Nenhum sistema criado ainda.</p>
         ) : null}
@@ -182,7 +187,7 @@ export function SystemsView({
         </div>
       </section>
 
-      {modal === "system" ? <SystemModal onClose={() => setModal(null)} onCreate={createSystem} /> : null}
+      {modal === "system" ? <SystemModal onClose={() => setModal(null)} onCreate={handleCreateSystem} /> : null}
     </>
   );
 }
@@ -294,7 +299,7 @@ function FileCard({ file }: { file: SystemFile }) {
       <div className="flex min-h-44 flex-col overflow-hidden rounded-md border border-[#252525]">
         {/* Preview URLs are local data URLs created from user-selected files. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img alt={`Preview de ${file.name}`} className="min-h-32 flex-1 bg-[#101010] object-contain" src={file.previewUrl} />
+        <img alt={`Preview de ${file.name}`} className="min-h-32 flex-1 bg-[#101010] object-contain" src={systemFilePreviewUrl(file)} />
         <span className="min-w-0 border-t border-[#252525] px-3 py-2.5">
           <span className="block truncate text-[13px] font-medium text-white">{file.name}</span>
           <span className="mt-1 block text-[11px] text-[#777]">{formatFileSize(file.size)}</span>
@@ -439,27 +444,4 @@ function ModalActions({ disabled, onClose }: { disabled: boolean; onClose: () =>
       <Button disabled={disabled} size="sm" type="submit" variant="create">Criar</Button>
     </div>
   );
-}
-
-function toSlug(value: string) {
-  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "sistema";
-}
-
-function isPreviewableImage(mimeType: string, name: string) {
-  return mimeType.startsWith("image/") || /\.(avif|bmp|gif|ico|jpe?g|png|svg|webp)$/i.test(name);
-}
-
-function mimeTypeFromName(name: string) {
-  if (/\.ico$/i.test(name)) return "image/x-icon";
-  if (/\.svg$/i.test(name)) return "image/svg+xml";
-  return "application/octet-stream";
-}
-
-function fileToDataUrl(file: File) {
-  return new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(file);
-  });
 }

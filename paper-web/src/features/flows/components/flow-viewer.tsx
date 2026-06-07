@@ -36,7 +36,7 @@ type FlowNodeData = {
 
 type ConnectionKind = "association" | "message" | "sequence";
 
-type FlowSnapshot = {
+export type FlowSnapshot = {
   edges: Edge[];
   nodes: Node<FlowNodeData>[];
   title: string;
@@ -137,12 +137,18 @@ export function PaperFlowCanvas({
   className,
   editable,
   flowId = "preview",
+  initialSnapshot,
   initialTitle = "Fluxo",
+  onDraftChange,
+  onPublish,
 }: {
   className?: string;
   editable: boolean;
   flowId?: string;
+  initialSnapshot?: FlowSnapshot | null;
   initialTitle?: string;
+  onDraftChange?: (snapshot: FlowSnapshot) => void;
+  onPublish?: (snapshot: FlowSnapshot) => void;
 }) {
   const startingNodes = useMemo(
     () => initialNodes.map((node) => ({ ...node, data: { ...node.data, editable }, zIndex: node.data.kind === "pool" ? 0 : 1 })),
@@ -164,7 +170,7 @@ export function PaperFlowCanvas({
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
-      const saved = editable ? readSnapshot(draftKey) ?? readSnapshot(publishedKey) : readSnapshot(publishedKey);
+      const saved = initialSnapshot ?? (editable ? readSnapshot(draftKey) ?? readSnapshot(publishedKey) : readSnapshot(publishedKey));
       if (saved) {
         setNodes(hydrateNodes(saved.nodes, editable));
         setEdges(saved.edges);
@@ -179,7 +185,7 @@ export function PaperFlowCanvas({
     }, 0);
 
     return () => window.clearTimeout(timeout);
-  }, [draftKey, editable, publishedKey, setEdges, setNodes]);
+  }, [draftKey, editable, initialSnapshot, initialTitle, publishedKey, setEdges, setNodes, startingNodes]);
 
   useEffect(() => {
     if (!editable || !isHydrated) return;
@@ -199,8 +205,10 @@ export function PaperFlowCanvas({
   useEffect(() => {
     if (!editable || !isHydrated) return;
 
-    window.localStorage.setItem(draftKey, JSON.stringify({ edges, nodes, title } satisfies FlowSnapshot));
-  }, [draftKey, edges, editable, isHydrated, nodes, title]);
+    const snapshot = { edges, nodes, title } satisfies FlowSnapshot;
+    window.localStorage.setItem(draftKey, JSON.stringify(snapshot));
+    onDraftChange?.(snapshot);
+  }, [draftKey, edges, editable, isHydrated, nodes, onDraftChange, title]);
 
   const restoreHistory = useCallback(
     (index: number) => {
@@ -334,7 +342,9 @@ export function PaperFlowCanvas({
   );
 
   const publish = () => {
-    window.localStorage.setItem(publishedKey, JSON.stringify({ edges, nodes, title } satisfies FlowSnapshot));
+    const snapshot = { edges, nodes, title } satisfies FlowSnapshot;
+    window.localStorage.setItem(publishedKey, JSON.stringify(snapshot));
+    onPublish?.(snapshot);
   };
 
   const discard = () => {
