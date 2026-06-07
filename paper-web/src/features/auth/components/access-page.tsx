@@ -159,7 +159,6 @@ function AccessForm({ children, description, error, icon: Icon, onBack, onSubmit
   return (
     <div className="w-full">
       <button className="mb-6 inline-flex items-center gap-1.5 text-[11px] text-[#777] transition-colors hover:text-white" onClick={onBack} type="button"><ArrowLeft className="size-3.5" />Voltar</button>
-      <span className="grid size-9 place-items-center rounded-md border border-[#292929] bg-[#181818] text-[#8A8A8A]"><Icon className="size-4" /></span>
       <h1 className="mt-4 text-[24px] font-semibold">{title}</h1>
       <p className="mt-2 text-[12px] leading-relaxed text-[#777]">{description}</p>
       <form className="mt-7 grid gap-4" onSubmit={onSubmit}>

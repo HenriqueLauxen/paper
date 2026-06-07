@@ -99,7 +99,7 @@ export function IntegrationsView() {
           ))}
         </div>
       </section>
-      {modal === "integration" ? <IntegrationModal onClose={() => setModal(null)} onCreate={(name, icon) => { const integration = { folders: [], icon, id: crypto.randomUUID(), name }; setIntegrations((current) => [...current, integration]); setActiveId(integration.id); setModal(null); }} /> : null}
+      {modal === "integration" ? <IntegrationModal onClose={() => setModal(null)} onCreate={(name, icon) => { const integration = { folders: [], icon, id: crypto.randomUUID(), name }; setIntegrations((current) => [...current, integration]); setModal(null); }} /> : null}
     </>
   );
 }

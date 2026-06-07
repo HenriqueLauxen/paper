@@ -140,17 +140,16 @@ export function UsersView() {
       </section>
 
       <section className="overflow-hidden rounded-md border border-[#252525] bg-[#101010]">
-        <div className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(120px,0.8fr)_100px_92px] items-center gap-4 border-b border-[#252525] px-4 py-2.5 text-[11px] uppercase tracking-wide text-[#666]">
+        <div className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(140px,0.8fr)_92px] items-center gap-4 border-b border-[#252525] px-4 py-2.5 text-[11px] uppercase tracking-wide text-[#666]">
           <span>Nome</span>
           <span>Username</span>
           <span>Cargo</span>
-          <span>Permissoes</span>
           <span className="text-right">Acoes</span>
         </div>
 
         {users.map((user) => (
           <div
-            className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(120px,0.8fr)_100px_92px] items-center gap-4 border-b border-[#252525] px-4 py-3 last:border-b-0"
+            className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(140px,0.8fr)_92px] items-center gap-4 border-b border-[#252525] px-4 py-3 last:border-b-0"
             key={user.id}
           >
             <span className="truncate text-[13px] font-medium text-white">{user.name}</span>
@@ -160,12 +159,6 @@ export function UsersView() {
               <IconButton label={`Editar cargo de ${user.name}`} onClick={() => setModal({ type: "role", userId: user.id })}>
                 <Pencil className="size-3" />
               </IconButton>
-            </div>
-            <div className="flex items-center gap-2 text-[#777]">
-              <GeneralPermissionIcon role={user.role} />
-              <span aria-label={`${user.permissions.length} telas permitidas`} title={`${user.permissions.length} telas permitidas`}>
-                <PanelsTopLeft className="size-3.5" />
-              </span>
             </div>
             <div className="flex items-center justify-end gap-1">
               <IconButton label={`Editar telas de ${user.name}`} onClick={() => setModal({ type: "permissions", userId: user.id })}>
@@ -299,13 +292,13 @@ function CreateUserModal({
           <Field label="Username">
             <input onChange={(event) => setUsername(event.target.value)} placeholder="usuario" value={username} />
           </Field>
+          <p className="text-[11px] text-[#666] sm:col-span-2">
+            Senha para primeiro acesso{" "}
+            <span className="font-medium text-[#A8A8A8]">{username.trim() ? `'${username.trim()}'` : "'username'"}</span>
+          </p>
           <div className="sm:col-span-2">
             <p className="mb-2 text-[11px] text-[#777]">Cargo</p>
             <RoleSelector onChange={setRole} role={role} />
-          </div>
-          <div className="sm:col-span-2">
-            <p className="mb-2 text-[11px] text-[#777]">Permissao geral</p>
-            <GeneralPermissionCard permission={generalPermissionFor(role)} />
           </div>
           <div className="sm:col-span-2">
             <p className="mb-2 text-[11px] text-[#777]">Telas</p>
@@ -427,17 +420,6 @@ function GeneralPermissionCard({ permission }: { permission: GeneralPermission }
       </span>
       <Lock className="size-3.5 text-[#666]" />
     </div>
-  );
-}
-
-function GeneralPermissionIcon({ role }: { role: UserRole }) {
-  const permission = generalPermissionFor(role);
-  const Icon = generalPermissionIcons[permission];
-
-  return (
-    <span aria-label={`Permissao geral: ${permission}`} title={permission}>
-      <Icon className="size-3.5" />
-    </span>
   );
 }
 

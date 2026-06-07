@@ -29,7 +29,7 @@ import { pathToView, type SidebarState, type View, viewToPath } from "@/constant
 import { emptyPayload, toPayload } from "@/features/documents/utils/document-payload";
 import { OperationalView } from "@/features/operations/components/operational";
 import { UsersView } from "@/features/users/components/users";
-import { SystemsView } from "@/features/systems/components/systems-view";
+import { SystemsView } from "@/features/systems/components/systems";
 import {
   checkApiPageStatuses,
   initialApiPageStatuses,

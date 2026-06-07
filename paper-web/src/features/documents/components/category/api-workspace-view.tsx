@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { Children, isValidElement, useEffect, useMemo, useState } from "react";
 import {
@@ -44,6 +44,7 @@ export function ApiWorkspaceView() {
   const [modal, setModal] = useState<Modal>(null);
   const [ready, setReady] = useState(false);
   const active = collections.find((collection) => collection.id === activeId);
+  const activeItems = active?.items ?? [];
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -74,7 +75,7 @@ export function ApiWorkspaceView() {
   function addItem(locationId: string, item: ApiItem) {
     updateActive((collection) => ({
       ...collection,
-      items: locationId === rootLocation ? [...collection.items, item] : collection.items,
+      items: locationId === rootLocation ? [...(collection.items ?? []), item] : collection.items ?? [],
       folders: collection.folders.map((folder) => folder.id === locationId ? { ...folder, items: [...folder.items, item] } : folder),
     }));
     if (locationId !== rootLocation) setOpenFolders((current) => current.includes(locationId) ? current : [...current, locationId]);
@@ -100,9 +101,9 @@ export function ApiWorkspaceView() {
           </div>
         </section>
         <section className="border-t border-[#252525] pt-5">
-          {active.folders.length === 0 && active.items.length === 0 ? <EmptyState text="Crie uma API, um texto ou uma pasta para começar." /> : null}
+          {active.folders.length === 0 && activeItems.length === 0 ? <EmptyState text="Crie uma API, um texto ou uma pasta para começar." /> : null}
           <div className="space-y-2">
-            {active.items.length > 0 ? <RootItems items={active.items} /> : null}
+            {activeItems.length > 0 ? <RootItems items={activeItems} /> : null}
             {active.folders.map((folder) => (
               <FolderRow
                 folder={folder}
@@ -138,7 +139,7 @@ export function ApiWorkspaceView() {
               <span className="grid size-8 place-items-center rounded-md bg-[#1C1C1C] text-[#B7B7B7]"><Layers3 className="size-4" /></span>
               <span className="mt-3 block text-[13.5px] font-medium text-white">{collection.name}</span>
               <span className="mt-1 line-clamp-2 block text-[12px] leading-5 text-[#8A8A8A]">{collection.description || "Workspace de APIs REST."}</span>
-              <span className="mt-2 block text-[11px] text-[#666]">{collection.folders.length} pastas · {collection.items.length + collection.folders.reduce((total, folder) => total + folder.items.length, 0)} itens</span>
+              <span className="mt-2 block text-[11px] text-[#666]">{collection.folders.length} pastas · {(collection.items?.length ?? 0) + collection.folders.reduce((total, folder) => total + folder.items.length, 0)} itens</span>
             </button>
           ))}
         </div>
